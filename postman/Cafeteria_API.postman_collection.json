@@ -1,0 +1,134 @@
+{
+  "info": {
+    "_postman_id": "74b5f80c-42d2-48aa-9cef-31f8af3d2c65",
+    "name": "API Cafetería",
+    "description": "Pruebas de autenticación, permisos, validación, CRUD y paginación. Configura los entornos sin guardar credenciales reales.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Autenticación",
+      "item": [
+        {
+          "name": "Login usuario (guarda tokenUsuario)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{correoUsuario}}\",\n  \"contrasena\": \"{{contrasenaUsuario}}\"\n}" },
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test(\"Login de usuario responde 200\", () => pm.response.to.have.status(200));", "if (pm.response.code === 200) pm.environment.set(\"tokenUsuario\", pm.response.json().token);"], "type": "text/javascript" } }]
+        },
+        {
+          "name": "Login admin (guarda tokenAdmin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{correoAdmin}}\",\n  \"contrasena\": \"{{contrasenaAdmin}}\"\n}" },
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test(\"Login de admin responde 200\", () => pm.response.to.have.status(200));", "if (pm.response.code === 200) pm.environment.set(\"tokenAdmin\", pm.response.json().token);"], "type": "text/javascript" } }]
+        },
+        {
+          "name": "Login con clave incorrecta",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{correoUsuario}}\",\n  \"contrasena\": \"clave-incorrecta\"\n}" },
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test(\"Credenciales incorrectas responden 401\", () => pm.response.to.have.status(401));"], "type": "text/javascript" } }]
+        }
+      ]
+    },
+    {
+      "name": "Productos",
+      "item": [
+        {
+          "name": "Lista paginada y filtrable",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/productos?page=1&limit=5&nombre=caf" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test(\"Listado paginado responde 200\", () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.test(\"Respuesta incluye data y meta\", () => { pm.expect(body.data).to.be.an(\"array\"); pm.expect(body.meta).to.have.property(\"total\"); });", "pm.test(\"Respeta el límite\", () => pm.expect(body.data.length).to.be.at.most(5));"], "type": "text/javascript" } }]
+        },
+        {
+          "name": "Crear sin token",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Café sin autorización\",\n  \"precio\": 5,\n  \"stock\": 1,\n  \"fecha\": \"2026-12-11T09:00:00.000Z\"\n}" },
+            "url": "{{baseUrl}}/api/productos"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test(\"Crear sin token responde 401\", () => pm.response.to.have.status(401));"], "type": "text/javascript" } }]
+        },
+        {
+          "name": "Crear con datos inválidos",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenUsuario}}", "type": "string" }] },
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"\",\n  \"precio\": -5,\n  \"stock\": -1,\n  \"fecha\": \"fecha-invalida\"\n}" },
+            "url": "{{baseUrl}}/api/productos"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test(\"Datos inválidos responden 400\", () => pm.response.to.have.status(400));", "pm.test(\"Incluye detalles de validación\", () => pm.expect(pm.response.json()).to.have.property(\"detalles\"));"], "type": "text/javascript" } }]
+        },
+        {
+          "name": "Crear producto como usuario",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenUsuario}}", "type": "string" }] },
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Café de prueba API\",\n  \"precio\": 6.5,\n  \"stock\": 2,\n  \"fecha\": \"2026-12-11T09:00:00.000Z\"\n}" },
+            "url": "{{baseUrl}}/api/productos"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test(\"Usuario crea producto: 201\", () => pm.response.to.have.status(201));", "if (pm.response.code === 201) pm.environment.set(\"productoId\", pm.response.json().id);"], "type": "text/javascript" } }]
+        },
+        {
+          "name": "Usuario no puede eliminar",
+          "request": {
+            "method": "DELETE",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenUsuario}}", "type": "string" }] },
+            "url": "{{baseUrl}}/api/productos/{{productoId}}"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test(\"Usuario no puede borrar: 403\", () => pm.response.to.have.status(403));"], "type": "text/javascript" } }]
+        },
+        {
+          "name": "Editar producto inexistente como admin",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenAdmin}}", "type": "string" }] },
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Producto inexistente\",\n  \"precio\": 7,\n  \"stock\": 1,\n  \"fecha\": \"2026-12-11T09:00:00.000Z\"\n}" },
+            "url": "{{baseUrl}}/api/productos/2147483647"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test(\"Producto inexistente responde 404\", () => pm.response.to.have.status(404));"], "type": "text/javascript" } }]
+        },
+        {
+          "name": "Eliminar producto de prueba como admin",
+          "request": {
+            "method": "DELETE",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenAdmin}}", "type": "string" }] },
+            "url": "{{baseUrl}}/api/productos/{{productoId}}"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test(\"Admin elimina producto: 204\", () => pm.response.to.have.status(204));"], "type": "text/javascript" } }]
+        },
+        {
+          "name": "Producto eliminado responde 404",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/productos/{{productoId}}"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test(\"Producto eliminado responde 404\", () => pm.response.to.have.status(404));"], "type": "text/javascript" } }]
+        }
+      ]
+    },
+    {
+      "name": "Categorías",
+      "item": [
+        {
+          "name": "Categorías incluyen productos relacionados",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/categorias" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test(\"Lista categorías: 200\", () => pm.response.to.have.status(200));", "pm.test(\"Cada categoría trae sus productos\", () => { const data = pm.response.json(); pm.expect(data).to.be.an(\"array\"); if (data.length) pm.expect(data[0].productos).to.be.an(\"array\"); });"], "type": "text/javascript" } }]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+model Alumno {
+  id     Int     @id @default(autoincrement())
+  nombre String
+  cursos Curso[]
+}
+
+model Curso {
+  id      Int      @id @default(autoincrement())
+  nombre  String
+  alumnos Alumno[]
+}
+
+model Usuario {
+  id             Int    @id @default(autoincrement())
+  nombre         String
+  email          String @unique
+  passwordHash   String
+  rol            String @default("usuario")
+}
+
+model Categoria {
+  id        Int        @id @default(autoincrement())
+  nombre    String     @unique
+  productos Producto[]
+
+  @@map("categorias")
+}
+
+model Producto {
+  id          Int        @id @default(autoincrement())
+  nombre      String
+  precio      Decimal    @db.Decimal(10, 2)
+  stock       Int        @default(0)
+  fecha       DateTime   @default(now())
+  categoriaId Int?       @map("categoria_id")
+  categoria   Categoria? @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
+
+  @@index([categoriaId])
+  @@map("productos")
+}
+
+model Cliente {
+  id       Int     @id @default(autoincrement())
+  nombre   String
+  telefono String?
+  email    String? @unique
+
+  @@map("clientes")
+}
