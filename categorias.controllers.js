@@ -67,7 +67,6 @@ function createCategoriasController(database = prisma) {
       res.status(204).end();
     } catch (error) {
       if (error.code === "P2025") return res.status(404).json({ error: "Categoría no encontrada." });
-      if (error.code === "P2003") return res.status(409).json({ error: "No se puede eliminar una categoría que contiene productos." });
       next(error);
     }
   }

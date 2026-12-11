@@ -15,11 +15,13 @@ const categoriaId = z.number().int().positive().nullable();
 
 const campos = {
   nombre: z.string().trim().min(3, "El nombre debe tener al menos 3 caracteres.").max(120),
+  descripcion: z.string().trim().max(2000).nullable().optional(),
   precio: z.number()
     .positive("El precio debe ser mayor que 0.")
     .max(99999999.99)
     .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-8, "El precio admite como máximo 2 decimales."),
   stock: z.number().int().min(0, "El stock no puede ser negativo.").max(2147483647),
+  imagenUrl: z.string().url().max(2048).nullable().optional(),
   fecha,
   categoriaId: categoriaId.optional(),
 };

@@ -77,6 +77,15 @@ const db = {
         productos: productos.filter((producto) => producto.categoriaId === categoria.id),
       } : null;
     },
+    delete: async ({ where }) => {
+      const index = categorias.findIndex((categoria) => categoria.id === where.id);
+      if (index < 0) throw { code: "P2025" };
+      const [categoria] = categorias.splice(index, 1);
+      for (const producto of productos) {
+        if (producto.categoriaId === categoria.id) producto.categoriaId = null;
+      }
+      return categoria;
+    },
   },
 };
 
@@ -155,7 +164,9 @@ test("usuario crea, admin edita y borra; PATCH y errores HTTP conservan su semá
     headers: { "content-type": "application/json", authorization: `Bearer ${userToken}` },
     body: JSON.stringify({
       nombre: "Capuchino de prueba",
+      descripcion: "Espresso con leche",
       precio: 8.5,
+      imagenUrl: "https://ejemplo.com/capuchino.jpg",
       fecha: "2026-12-11T09:00:00.000Z",
       categoriaId: 1,
     }),
@@ -163,6 +174,8 @@ test("usuario crea, admin edita y borra; PATCH y errores HTTP conservan su semá
   assert.equal(created.status, 201);
   const producto = await created.json();
   assert.equal(producto.stock, 0);
+  assert.equal(producto.descripcion, "Espresso con leche");
+  assert.equal(producto.imagenUrl, "https://ejemplo.com/capuchino.jpg");
   assert.equal(producto.categoria.nombre, "Bebidas calientes");
 
   const userEdit = await fetch(`${baseUrl}/api/productos/${producto.id}`, {
@@ -206,4 +219,13 @@ test("categorías devuelven sus productos relacionados", async () => {
   const body = await response.json();
   assert.equal(body.nombre, "Bebidas calientes");
   assert.ok(Array.isArray(body.productos));
+});
+
+test("al eliminar una categoría los productos conservan su fila sin categoría", async () => {
+  const response = await fetch(`${baseUrl}/api/categorias/1`, {
+    method: "DELETE",
+    headers: { authorization: `Bearer ${token("admin")}` },
+  });
+  assert.equal(response.status, 204);
+  assert.equal(productos[0].categoriaId, null);
 });

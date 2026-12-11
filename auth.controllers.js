@@ -20,10 +20,11 @@ function createAuthController(database = prisma) {
         data: {
           nombre: req.body.nombre,
           email: req.body.email,
+          telefono: req.body.telefono,
           passwordHash,
           rol: "usuario",
         },
-        select: { id: true, nombre: true, email: true, rol: true },
+        select: { id: true, nombre: true, email: true, telefono: true, rol: true },
       });
       res.status(201).json(usuario);
     } catch (error) {
@@ -46,7 +47,7 @@ function createAuthController(database = prisma) {
       );
       res.json({
         token,
-        usuario: { id: usuario.id, nombre: usuario.nombre, email: usuario.email, rol: usuario.rol },
+        usuario: { id: usuario.id, nombre: usuario.nombre, email: usuario.email, telefono: usuario.telefono, rol: usuario.rol },
       });
     } catch (error) {
       next(error);
@@ -57,7 +58,7 @@ function createAuthController(database = prisma) {
     try {
       const usuario = await database.usuario.findUnique({
         where: { id: req.usuario.id },
-        select: { id: true, nombre: true, email: true, rol: true },
+        select: { id: true, nombre: true, email: true, telefono: true, rol: true },
       });
       if (!usuario) return res.status(404).json({ error: "Usuario no encontrado." });
       res.json(usuario);

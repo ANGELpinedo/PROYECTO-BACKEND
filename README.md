@@ -1,6 +1,6 @@
 # API de cafetería
 
-API REST con Express, Prisma y PostgreSQL para administrar productos y categorías de una cafetería.
+API REST con Express, Prisma y PostgreSQL para autenticación, catálogo y el modelo relacional de ventas de una cafetería.
 
 ## Requisitos
 
@@ -12,12 +12,18 @@ API REST con Express, Prisma y PostgreSQL para administrar productos y categorí
 
 1. Instala dependencias con `npm install`.
 2. Copia `.env.example` a `.env` y configura la base de datos. No publiques `.env`.
-3. En una base de desarrollo vacía, aplica el esquema con `npx prisma migrate deploy` y carga el cliente con `npx prisma generate`.
-4. Inicia la API con `npm run dev`; Swagger está en `/api-docs` y la comprobación de salud en `/health`.
-5. Ejecuta las pruebas con `npm test`.
+3. En una base de desarrollo vacía, ejecuta `npm run db:deploy` para crear las nueve tablas y generar el cliente Prisma.
+4. Opcionalmente ejecuta `npm run db:seed` para cargar los datos de ejemplo. Hazlo solo en desarrollo o en una base vacía preparada para demostración.
+5. Inicia la API con `npm run dev`; Swagger está en `/api-docs` y la comprobación de salud en `/health`.
+6. Ejecuta las pruebas con `npm test`.
 
-La migración crea las tablas de usuarios, categorías, productos y clientes. Si la base ya contiene tablas con esos nombres, respáldala y revisa cómo marcar la migración antes de aplicarla; no ejecutes migraciones a ciegas sobre datos existentes.
-`schema.sql` contiene inserts opcionales de ejemplo para categorías, productos y clientes; ejecútalos después de la migración desde el editor SQL de tu base de desarrollo.
+El modelo relacional incluye `usuarios`, `categorias`, `productos`, `formas_pago`, `carritos`, `carrito_items`, `pedidos`, `pedido_detalles` y `envios`. La relación usuario-carrito es 1:1; categorías-productos, usuario-pedidos, pedido-detalles y pedido-envío quedan relacionadas mediante claves foráneas. Al eliminar una categoría, sus productos conservan su información con `categoria_id` nulo.
+
+La semilla carga cinco usuarios, categorías, productos, formas de pago, carritos, ítems de carrito, pedidos y envíos. Carga seis detalles de pedido para representar los dos productos del primer pedido y completar también el quinto; el SQL de ejemplo original omitía ese último detalle. Las cuentas se crean con contraseñas aleatorias que no se imprimen ni se publican, por lo que no se pueden usar para iniciar sesión.
+
+El rol de registro público se mantiene como `usuario` para ser compatible con la autenticación y permisos de esta API; no se permite crear administradores desde el endpoint público. Registra una cuenta propia y asígnale el rol `admin` desde una sesión segura de la base si necesitas probar operaciones administrativas.
+
+`schema.sql` es una referencia del DDL. Usa las migraciones Prisma como mecanismo de aplicación y `npm run db:seed` para los datos de ejemplo; no ejecutes ambos mecanismos de creación de tablas sobre la misma base.
 
 ## Rutas principales
 
@@ -30,7 +36,7 @@ La migración crea las tablas de usuarios, categorías, productos y clientes. Si
 Para crear un administrador, registra primero la cuenta y asigna su rol desde una sesión segura de la base de datos:
 
 ```sql
-UPDATE "Usuario" SET "rol" = 'admin' WHERE email = 'admin@cafeteria.example';
+UPDATE usuarios SET rol = 'admin' WHERE email = 'admin@cafeteria.example';
 ```
 
 Inicia sesión otra vez después de cambiar el rol, porque el rol está incluido en el JWT.
@@ -42,7 +48,7 @@ Inicia sesión otra vez después de cambiar el rol, porque el rol está incluido
 - `POST /api/productos`: requiere JWT; un usuario puede crear productos.
 - `PUT`, `PATCH` y `DELETE /api/productos/:id`: requieren rol `admin`. `PUT` reemplaza los campos requeridos; `PATCH` modifica solo los campos enviados.
 - `GET /api/categorias` y `GET /api/categorias/:id`: muestran la relación 1:N categoría-productos.
-- Las escrituras de categorías requieren rol `admin`. Una categoría con productos no se puede borrar (409).
+- Las escrituras de categorías requieren rol `admin`. Al borrar una categoría, los productos vinculados quedan sin categoría.
 
 Los schemas de Zod validan nombre, precio positivo con hasta dos decimales, stock entero no negativo, fecha, filtros y relaciones. Los IDs de categoría inexistentes responden 400; validaciones responden 400, una sesión faltante 401, permisos insuficientes 403, registros inexistentes 404 y conflictos 409.
 

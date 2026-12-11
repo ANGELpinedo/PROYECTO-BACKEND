@@ -19,7 +19,7 @@ const db = {
   usuario: {
     create: async ({ data }) => {
       createdData = data;
-      return { id: 9, nombre: data.nombre, email: data.email, rol: data.rol };
+      return { id: 9, nombre: data.nombre, email: data.email, telefono: data.telefono, rol: data.rol };
     },
     findUnique: async ({ where }) => where.id === user.id || where.email === user.email ? user : null,
   },
@@ -49,6 +49,7 @@ test("el registro guarda contraseña hasheada y no permite elegir rol admin", as
     body: JSON.stringify({
       nombre: "Usuario Café",
       email: "USUARIO@example.com",
+      telefono: "961111222",
       contrasena: "ClaveSegura123",
       rol: "admin",
     }),
@@ -56,8 +57,11 @@ test("el registro guarda contraseña hasheada y no permite elegir rol admin", as
   assert.equal(response.status, 201);
   assert.equal(createdData.rol, "usuario");
   assert.equal(createdData.email, "usuario@example.com");
+  assert.equal(createdData.telefono, "961111222");
   assert.notEqual(createdData.passwordHash, "ClaveSegura123");
-  assert.equal((await response.json()).rol, "usuario");
+  const body = await response.json();
+  assert.equal(body.rol, "usuario");
+  assert.equal(body.telefono, "961111222");
 });
 
 test("login emite JWT válido, rechaza contraseña errónea y protege el perfil", async () => {

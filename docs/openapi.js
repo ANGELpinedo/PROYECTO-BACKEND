@@ -3,7 +3,7 @@ module.exports = {
   info: {
     title: "API de Cafetería",
     version: "1.0.0",
-    description: "API REST para productos y categorías, con validación y autenticación JWT.",
+    description: "API REST para una cafetería con autenticación JWT, catálogo y una base relacional para ventas.",
   },
   components: {
     securitySchemes: {
@@ -100,10 +100,11 @@ module.exports = {
                 properties: {
                   nombre: { type: "string", minLength: 2 },
                   email: { type: "string", format: "email" },
+                  telefono: { type: "string", maxLength: 20, nullable: true },
                   contrasena: { type: "string", minLength: 8 },
                 },
               },
-              example: { nombre: "Ana Torres", email: "ana@example.com", contrasena: "ClaveSegura123" },
+              example: { nombre: "Ana Torres", email: "ana@example.com", telefono: "961111222", contrasena: "ClaveSegura123" },
             },
           },
         },
@@ -138,7 +139,7 @@ module.exports = {
         responses: {
           200: {
             description: "JWT válido por dos horas.",
-            content: { "application/json": { example: { token: "<jwt>", usuario: { id: 1, nombre: "Ana Torres", email: "ana@example.com", rol: "usuario" } } } },
+            content: { "application/json": { example: { token: "<jwt>", usuario: { id: 1, nombre: "Ana Torres", email: "ana@example.com", telefono: "961111222", rol: "usuario" } } } },
           },
           400: { description: "Datos inválidos." },
           401: { description: "Email o contraseña incorrectos." },
@@ -174,7 +175,7 @@ module.exports = {
             content: {
               "application/json": {
                 example: {
-                  data: [{ id: 1, nombre: "Café americano", precio: 6, stock: 50, categoriaId: 1, categoria: { id: 1, nombre: "Bebidas calientes" } }],
+                  data: [{ id: 1, nombre: "Café americano", descripcion: "Café filtrado", precio: 6, stock: 50, categoriaId: 1, categoria: { id: 1, nombre: "Cafés Calientes" } }],
                   meta: { page: 1, limit: 10, total: 1, totalPages: 1 },
                 },
               },
@@ -197,13 +198,15 @@ module.exports = {
                 required: ["nombre", "precio", "fecha"],
                 properties: {
                   nombre: { type: "string", minLength: 3 },
+                  descripcion: { type: "string", nullable: true },
                   precio: { type: "number", exclusiveMinimum: 0 },
                   stock: { type: "integer", minimum: 0, default: 0 },
+                  imagenUrl: { type: "string", format: "uri", nullable: true },
                   fecha: { type: "string", format: "date-time" },
                   categoriaId: { type: "integer", nullable: true },
                 },
               },
-              example: { nombre: "Capuchino", precio: 8.5, stock: 40, fecha: "2026-12-11T09:00:00.000Z", categoriaId: 1 },
+              example: { nombre: "Capuchino", descripcion: "Espresso con leche", precio: 8.5, stock: 40, imagenUrl: "https://ejemplo.com/capuchino.jpg", fecha: "2026-12-11T09:00:00.000Z", categoriaId: 1 },
             },
           },
         },
@@ -229,7 +232,7 @@ module.exports = {
           required: true,
           content: {
             "application/json": {
-              example: { nombre: "Capuchino grande", precio: 10, stock: 20, fecha: "2026-12-11T09:00:00.000Z", categoriaId: 1 },
+              example: { nombre: "Capuchino grande", descripcion: "Espresso doble con leche", precio: 10, stock: 20, imagenUrl: "https://ejemplo.com/capuchino.jpg", fecha: "2026-12-11T09:00:00.000Z", categoriaId: 1 },
             },
           },
         },
@@ -259,7 +262,7 @@ module.exports = {
         tags: ["Categorías"],
         summary: "Crea una categoría (solo admin)",
         security: [{ bearerAuth: [] }],
-        requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["nombre"], properties: { nombre: { type: "string", minLength: 2 } } }, example: { nombre: "Bebidas calientes" } } } },
+        requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["nombre"], properties: { nombre: { type: "string", minLength: 2 }, descripcion: { type: "string", nullable: true } } }, example: { nombre: "Cafés Calientes", descripcion: "Expresos y cafés con leche" } } } },
         responses: { 201: { description: "Categoría creada." }, 400: { description: "Nombre inválido." }, 401: { description: "Falta un JWT válido." }, 403: { description: "Se requiere rol admin." }, 409: { description: "El nombre ya existe." } },
       },
     },
@@ -286,9 +289,9 @@ module.exports = {
       },
       delete: {
         tags: ["Categorías"],
-        summary: "Elimina una categoría sin productos (solo admin)",
+        summary: "Elimina una categoría y deja sus productos sin categoría (solo admin)",
         security: [{ bearerAuth: [] }],
-        responses: { 204: { description: "Categoría eliminada." }, 401: { description: "Falta un JWT válido." }, 403: { description: "Se requiere rol admin." }, 404: { description: "Categoría no encontrada." }, 409: { description: "La categoría todavía tiene productos." } },
+        responses: { 204: { description: "Categoría eliminada; los productos relacionados conservan categoriaId nulo." }, 401: { description: "Falta un JWT válido." }, 403: { description: "Se requiere rol admin." }, 404: { description: "Categoría no encontrada." } },
       },
     },
   },

@@ -8,52 +8,114 @@ datasource db {
   directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
-model Alumno {
-  id     Int     @id @default(autoincrement())
-  nombre String
-  cursos Curso[]
-}
-
-model Curso {
-  id      Int      @id @default(autoincrement())
-  nombre  String
-  alumnos Alumno[]
-}
-
 model Usuario {
-  id             Int    @id @default(autoincrement())
-  nombre         String
-  email          String @unique
-  passwordHash   String
-  rol            String @default("usuario")
+  id           Int       @id @default(autoincrement())
+  nombre       String    @db.VarChar(100)
+  email        String    @unique @db.VarChar(150)
+  passwordHash String    @map("password_hash")
+  telefono     String?   @db.VarChar(20)
+  rol          String    @default("usuario") @db.VarChar(20)
+  creadoEn     DateTime  @default(now()) @map("creado_en") @db.Timestamp(3)
+  carrito      Carrito?
+  pedidos      Pedido[]
+
+  @@map("usuarios")
 }
 
 model Categoria {
-  id        Int        @id @default(autoincrement())
-  nombre    String     @unique
-  productos Producto[]
+  id          Int        @id @default(autoincrement())
+  nombre      String     @unique @db.VarChar(80)
+  descripcion String?    @db.Text
+  productos   Producto[]
 
   @@map("categorias")
 }
 
 model Producto {
-  id          Int        @id @default(autoincrement())
-  nombre      String
-  precio      Decimal    @db.Decimal(10, 2)
-  stock       Int        @default(0)
-  fecha       DateTime   @default(now())
-  categoriaId Int?       @map("categoria_id")
-  categoria   Categoria? @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
+  id             Int              @id @default(autoincrement())
+  nombre         String           @db.VarChar(120)
+  descripcion    String?          @db.Text
+  precio         Decimal          @db.Decimal(10, 2)
+  stock          Int              @default(0)
+  imagenUrl      String?          @map("imagen_url") @db.Text
+  fecha          DateTime         @default(now()) @map("creado_en") @db.Timestamp(3)
+  categoriaId    Int?             @map("categoria_id")
+  categoria      Categoria?       @relation(fields: [categoriaId], references: [id], onDelete: SetNull)
+  carritoItems   CarritoItem[]
+  detallesPedido PedidoDetalle[]
 
   @@index([categoriaId])
   @@map("productos")
 }
 
-model Cliente {
-  id       Int     @id @default(autoincrement())
-  nombre   String
-  telefono String?
-  email    String? @unique
+model FormaPago {
+  id          Int      @id @default(autoincrement())
+  nombre      String   @unique @db.VarChar(50)
+  descripcion String?  @db.Text
+  activo      Boolean  @default(true)
+  pedidos     Pedido[]
 
-  @@map("clientes")
+  @@map("formas_pago")
+}
+
+model Carrito {
+  id            Int          @id @default(autoincrement())
+  usuarioId     Int?         @unique @map("usuario_id")
+  actualizadoEn DateTime     @default(now()) @map("actualizado_en") @db.Timestamp(3)
+  usuario       Usuario?     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  items         CarritoItem[]
+
+  @@map("carritos")
+}
+
+model CarritoItem {
+  id         Int       @id @default(autoincrement())
+  carritoId  Int?      @map("carrito_id")
+  productoId Int?      @map("producto_id")
+  cantidad   Int
+  carrito    Carrito?  @relation(fields: [carritoId], references: [id], onDelete: Cascade)
+  producto   Producto? @relation(fields: [productoId], references: [id], onDelete: Cascade)
+
+  @@unique([carritoId, productoId])
+  @@map("carrito_items")
+}
+
+model Pedido {
+  id         Int             @id @default(autoincrement())
+  usuarioId  Int?            @map("usuario_id")
+  formaPagoId Int?           @map("forma_pago_id")
+  total      Decimal         @db.Decimal(10, 2)
+  estado     String          @default("pendiente") @db.VarChar(30)
+  creadoEn   DateTime        @default(now()) @map("creado_en") @db.Timestamp(3)
+  usuario    Usuario?        @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  formaPago  FormaPago?      @relation(fields: [formaPagoId], references: [id], onDelete: SetNull)
+  detalles   PedidoDetalle[]
+  envio      Envio?
+
+  @@map("pedidos")
+}
+
+model PedidoDetalle {
+  id             Int       @id @default(autoincrement())
+  pedidoId       Int?      @map("pedido_id")
+  productoId     Int?      @map("producto_id")
+  cantidad       Int
+  precioUnitario Decimal   @map("precio_unitario") @db.Decimal(10, 2)
+  pedido         Pedido?   @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  producto       Producto? @relation(fields: [productoId], references: [id], onDelete: SetNull)
+
+  @@map("pedido_detalles")
+}
+
+model Envio {
+  id           Int       @id @default(autoincrement())
+  pedidoId     Int?      @unique @map("pedido_id")
+  direccion    String    @db.Text
+  ciudad       String    @db.VarChar(100)
+  referencia   String?   @db.Text
+  estadoEnvio  String    @default("en_preparacion") @map("estado_envio") @db.VarChar(30)
+  fechaEntrega DateTime? @map("fecha_entrega") @db.Timestamp(3)
+  pedido       Pedido?   @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+
+  @@map("envios")
 }
