@@ -18,14 +18,14 @@ app.use("/api/categorias", categoriasRouter());
 
 app.get("/health", (req, res) => res.json({ status: "ok" }));
 app.get("/api/saludo", (req, res) => res.json({ mensaje: "Hola desde mi API" }));
-app.get("/api/yo", (req, res) => res.json({ nombre: "Angel", carrera: "Ing. de Software" }));
+app.get("/api/yo", (req, res) => res.json({ Nombre: "Angel", Carrera: "Ing. en software" }));
 app.get("/api/edad/:anio", (req, res) => {
   const anio = Number(req.params.anio);
   const actual = new Date().getFullYear();
   if (!Number.isInteger(anio) || anio < 1900 || anio > actual) {
-    return res.status(400).json({ error: `El año debe ser un número entre 1900 y ${actual}.` });
+    return res.status(400).json({ error: "Año inválido" });
   }
-  res.json({ anioNacimiento: anio, edad: actual - anio, aproximada: true });
+  res.json({ edad: actual - anio, año: anio });
 });
 
 app.get("/", (req, res) => res.redirect("/api-docs"));
