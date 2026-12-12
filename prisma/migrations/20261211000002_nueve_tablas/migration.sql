@@ -1,0 +1,39 @@
+ALTER TABLE "usuarios"
+ADD COLUMN IF NOT EXISTS "apellido" VARCHAR(100) NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS "direccion" VARCHAR(200);
+
+ALTER TABLE "carritos"
+ADD COLUMN IF NOT EXISTS "fecha_creacion" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ADD COLUMN IF NOT EXISTS "estado" VARCHAR(30) NOT NULL DEFAULT 'Activo';
+
+ALTER TABLE "carrito_items"
+ADD COLUMN IF NOT EXISTS "subtotal" DECIMAL(10,2) NOT NULL DEFAULT 0;
+
+ALTER TABLE "pedido_detalles"
+ADD COLUMN IF NOT EXISTS "subtotal" DECIMAL(10,2) NOT NULL DEFAULT 0;
+
+ALTER TABLE "envios"
+ADD COLUMN IF NOT EXISTS "repartidor" VARCHAR(100);
+
+CREATE TABLE "pagos" (
+    "id" SERIAL NOT NULL,
+    "pedido_id" INTEGER NOT NULL,
+    "forma_pago_id" INTEGER NOT NULL,
+    "fecha" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "monto" DECIMAL(10,2) NOT NULL,
+    "estado" VARCHAR(30) NOT NULL DEFAULT 'Pendiente',
+
+    CONSTRAINT "pagos_pkey" PRIMARY KEY ("id")
+);
+
+CREATE UNIQUE INDEX "pagos_pedido_id_key" ON "pagos"("pedido_id");
+
+ALTER TABLE "pagos"
+ADD CONSTRAINT "pagos_pedido_id_fkey"
+FOREIGN KEY ("pedido_id") REFERENCES "pedidos"("id")
+ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "pagos"
+ADD CONSTRAINT "pagos_forma_pago_id_fkey"
+FOREIGN KEY ("forma_pago_id") REFERENCES "formas_pago"("id")
+ON DELETE RESTRICT ON UPDATE CASCADE;

@@ -294,5 +294,33 @@ module.exports = {
         responses: { 204: { description: "Categoría eliminada; los productos relacionados conservan categoriaId nulo." }, 401: { description: "Falta un JWT válido." }, 403: { description: "Se requiere rol admin." }, 404: { description: "Categoría no encontrada." } },
       },
     },
+    "/api/usuarios": {
+      get: { tags: ["Administración"], summary: "Lista usuarios", security: [{ bearerAuth: [] }], responses: { 200: { description: "Usuarios paginados." }, 401: { description: "Falta autenticación." }, 403: { description: "Se requiere rol admin." } } },
+      post: { tags: ["Administración"], summary: "Crea un usuario", security: [{ bearerAuth: [] }], responses: { 201: { description: "Usuario creado." }, 400: { description: "Datos inválidos." }, 401: { description: "Falta autenticación." }, 403: { description: "Se requiere rol admin." } } },
+    },
+    "/api/ventas": {
+      get: { tags: ["Ventas"], summary: "Lista pedidos de venta", security: [{ bearerAuth: [] }], responses: { 200: { description: "Ventas paginadas." }, 401: { description: "Falta autenticación." }, 403: { description: "Se requiere rol admin." } } },
+      post: { tags: ["Ventas"], summary: "Crea una venta", security: [{ bearerAuth: [] }], responses: { 201: { description: "Venta creada." }, 400: { description: "Datos o relación inválidos." } } },
+    },
+    "/api/detalles-venta": {
+      get: { tags: ["Ventas"], summary: "Lista detalles de pedidos", security: [{ bearerAuth: [] }], responses: { 200: { description: "Detalles paginados." } } },
+    },
+    "/api/envios": {
+      get: { tags: ["Ventas"], summary: "Lista envíos", security: [{ bearerAuth: [] }], responses: { 200: { description: "Envios paginados." } } },
+    },
+    "/api/pagos": {
+      get: { tags: ["Pagos"], summary: "Lista pagos registrados", security: [{ bearerAuth: [] }], responses: { 200: { description: "Pagos paginados." }, 401: { description: "Falta autenticación." }, 403: { description: "Se requiere rol admin." } } },
+      post: { tags: ["Pagos"], summary: "Registra un pago", security: [{ bearerAuth: [] }], responses: { 201: { description: "Pago creado." }, 400: { description: "Datos o relación inválidos." } } },
+    },
+    "/api/recepciones": {
+      get: { tags: ["Recepciones"], summary: "Lista recepciones", security: [{ bearerAuth: [] }], responses: { 200: { description: "Recepciones paginadas." } } },
+      post: { tags: ["Recepciones"], summary: "Crea una recepción", security: [{ bearerAuth: [] }], responses: { 201: { description: "Recepción creada." }, 400: { description: "Datos inválidos." } } },
+    },
+    "/api/detalles-recepcion": {
+      get: { tags: ["Recepciones"], summary: "Lista detalles de recepción", security: [{ bearerAuth: [] }], responses: { 200: { description: "Detalles paginados." } } },
+    },
+    "/api/carrito": {
+      get: { tags: ["Carrito"], summary: "Lista artículos de carrito", security: [{ bearerAuth: [] }], responses: { 200: { description: "Artículos paginados." } } },
+    },
   },
 };

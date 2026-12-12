@@ -5,11 +5,11 @@ const { Prisma, PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
 
 const usuariosEjemplo = [
-  { nombre: "Angel Pinedo", email: "angel@cafeteria.com", telefono: "961111222" },
-  { nombre: "Camila Rojas", email: "camila.rojas@gmail.com", telefono: "961222333" },
-  { nombre: "Mateo Vargas", email: "mateo.vargas@hotmail.com", telefono: "961333444" },
-  { nombre: "Lucia Mendoza", email: "lucia.m@gmail.com", telefono: "961444555" },
-  { nombre: "Diego Torres", email: "diego.torres@yahoo.com", telefono: "961555666" },
+  { nombre: "Maria", apellido: "Lopez", direccion: "Jr. Lima 123", email: "maria.lopez@cafeteria.com", telefono: "987654321" },
+  { nombre: "Juan", apellido: "Perez", direccion: "Av. Peru 456", email: "juan.perez@cafeteria.com", telefono: "986543210" },
+  { nombre: "Ana", apellido: "Torres", direccion: "Jr. San Martin 234", email: "ana.torres@cafeteria.com", telefono: "985432109" },
+  { nombre: "Pedro", apellido: "Diaz", direccion: "Av. Amazonas 567", email: "pedro.diaz@cafeteria.com", telefono: "984321098" },
+  { nombre: "Carla", apellido: "Rojas", direccion: "Jr. Bolivar 789", email: "carla.rojas@cafeteria.com", telefono: "983210987" },
 ];
 
 const categoriasEjemplo = [
@@ -136,13 +136,14 @@ async function main() {
   for (const item of itemsCarrito) {
     const data = {
       cantidad: item.cantidad,
+      subtotal: new Prisma.Decimal(productos.get(item.producto).precio).mul(item.cantidad),
       carritoId: carritos[item.carrito].id,
       productoId: productos.get(item.producto).id,
     };
     await prisma.carritoItem.upsert({
       where: { carritoId_productoId: { carritoId: data.carritoId, productoId: data.productoId } },
       create: data,
-      update: { cantidad: data.cantidad },
+      update: { cantidad: data.cantidad, subtotal: data.subtotal },
     });
   }
 
@@ -184,6 +185,7 @@ async function main() {
       productoId: productos.get(detalle.producto).id,
       cantidad: detalle.cantidad,
       precioUnitario: new Prisma.Decimal(detalle.precioUnitario),
+      subtotal: new Prisma.Decimal(Number(detalle.cantidad) * Number(detalle.precioUnitario)),
     };
     const existing = await prisma.pedidoDetalle.findFirst({ where: detalleData });
     if (!existing) await prisma.pedidoDetalle.create({ data: detalleData });
@@ -196,6 +198,8 @@ async function main() {
     { pedido: 3, direccion: "Av. Sáenz Peña 320", ciudad: "Pucallpa", referencia: "Al costado de la farmacia", estadoEnvio: "en_preparacion" },
     { pedido: 4, direccion: "Jr. Ucayali 450", ciudad: "Pucallpa", referencia: "A media cuadra de la Plaza de Armas", estadoEnvio: "entregado", fechaEntrega: "2026-12-11T09:15:00.000Z" },
   ];
+  const repartidores = ["Carlos", "Luis", "Pedro", "Jose", "Miguel"];
+  enviosEjemplo.forEach((envio, index) => { envio.repartidor = repartidores[index]; });
   for (const envio of enviosEjemplo) {
     const pedidoId = pedidos[envio.pedido].id;
     const data = {
@@ -203,6 +207,7 @@ async function main() {
       direccion: envio.direccion,
       ciudad: envio.ciudad,
       referencia: envio.referencia,
+      repartidor: envio.repartidor,
       estadoEnvio: envio.estadoEnvio,
       fechaEntrega: envio.fechaEntrega ? new Date(envio.fechaEntrega) : null,
     };
@@ -210,6 +215,26 @@ async function main() {
       where: { pedidoId },
       create: data,
       update: data,
+    });
+  }
+
+  const pagosEjemplo = [
+    { pedido: 0, formaPago: "Yape", monto: "39.00", estado: "Pagado" },
+    { pedido: 1, formaPago: "Tarjeta de Crédito / Débito", monto: "16.00", estado: "Pagado" },
+    { pedido: 2, formaPago: "Plin", monto: "23.00", estado: "Pagado" },
+    { pedido: 3, formaPago: "Efectivo contra entrega", monto: "28.00", estado: "Pendiente" },
+    { pedido: 4, formaPago: "Yape", monto: "25.00", estado: "Pagado" },
+  ];
+  for (const pago of pagosEjemplo) {
+    await prisma.pago.upsert({
+      where: { pedidoId: pedidos[pago.pedido].id },
+      create: {
+        pedidoId: pedidos[pago.pedido].id,
+        formaPagoId: formasPago.get(pago.formaPago).id,
+        monto: new Prisma.Decimal(pago.monto),
+        estado: pago.estado,
+      },
+      update: { estado: pago.estado, monto: new Prisma.Decimal(pago.monto) },
     });
   }
 

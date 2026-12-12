@@ -50,6 +50,21 @@ Inicia sesión otra vez después de cambiar el rol, porque el rol está incluido
 - `GET /api/categorias` y `GET /api/categorias/:id`: muestran la relación 1:N categoría-productos.
 - Las escrituras de categorías requieren rol `admin`. Al borrar una categoría, los productos vinculados quedan sin categoría.
 
+### Módulos avanzados
+
+Además del catálogo, la API administra recursos relacionados con la operación de la cafetería:
+
+- `GET/POST/PUT/PATCH/DELETE /api/usuarios`: cuentas y roles, protegidos por JWT de administrador.
+- `GET/POST/PUT/PATCH/DELETE /api/ventas`: pedidos registrados como ventas, con usuario y forma de pago.
+- `GET/POST/PUT/PATCH/DELETE /api/detalles-venta`: líneas de producto de cada pedido.
+- `GET/POST/PUT/PATCH/DELETE /api/envios`: dirección, ciudad y estado de entrega.
+- `GET/POST/PUT/PATCH/DELETE /api/recepciones`: ingresos de proveedor.
+- `GET/POST/PUT/PATCH/DELETE /api/detalles-recepcion`: productos recibidos y cantidad.
+- `GET/POST/PUT/PATCH/DELETE /api/carrito`: artículos asociados a carritos.
+- `GET/POST/PUT/PATCH/DELETE /api/pagos`: pagos asociados a pedidos y formas de pago.
+
+Estos módulos requieren un JWT con rol `admin`, aplican paginación en los listados, validación Zod y errores HTTP `400`, `401`, `403`, `404`, `409`.
+
 Los schemas de Zod validan nombre, precio positivo con hasta dos decimales, stock entero no negativo, fecha, filtros y relaciones. Los IDs de categoría inexistentes responden 400; validaciones responden 400, una sesión faltante 401, permisos insuficientes 403, registros inexistentes 404 y conflictos 409.
 
 ## Swagger, Postman y Render

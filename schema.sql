@@ -5,9 +5,11 @@
 CREATE TABLE usuarios (
     id SERIAL PRIMARY KEY,
     nombre VARCHAR(100) NOT NULL,
+    apellido VARCHAR(100) NOT NULL DEFAULT '',
     email VARCHAR(150) UNIQUE NOT NULL,
     password_hash TEXT NOT NULL,
     telefono VARCHAR(20),
+    direccion VARCHAR(200),
     rol VARCHAR(20) NOT NULL DEFAULT 'usuario',
     creado_en TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -39,6 +41,8 @@ CREATE TABLE formas_pago (
 CREATE TABLE carritos (
     id SERIAL PRIMARY KEY,
     usuario_id INT UNIQUE REFERENCES usuarios(id) ON DELETE CASCADE,
+    fecha_creacion TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    estado VARCHAR(30) NOT NULL DEFAULT 'Activo',
     actualizado_en TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -47,6 +51,7 @@ CREATE TABLE carrito_items (
     carrito_id INT REFERENCES carritos(id) ON DELETE CASCADE,
     producto_id INT REFERENCES productos(id) ON DELETE CASCADE,
     cantidad INT NOT NULL CHECK (cantidad > 0),
+    subtotal DECIMAL(10, 2) NOT NULL DEFAULT 0,
     UNIQUE (carrito_id, producto_id)
 );
 
@@ -64,17 +69,42 @@ CREATE TABLE pedido_detalles (
     pedido_id INT REFERENCES pedidos(id) ON DELETE CASCADE,
     producto_id INT REFERENCES productos(id) ON DELETE SET NULL,
     cantidad INT NOT NULL CHECK (cantidad > 0),
-    precio_unitario DECIMAL(10, 2) NOT NULL
+    precio_unitario DECIMAL(10, 2) NOT NULL,
+    subtotal DECIMAL(10, 2) NOT NULL DEFAULT 0
 );
 
 CREATE TABLE envios (
     id SERIAL PRIMARY KEY,
     pedido_id INT UNIQUE REFERENCES pedidos(id) ON DELETE CASCADE,
     direccion TEXT NOT NULL,
-    ciudad VARCHAR(100) NOT NULL,
+    repartidor VARCHAR(100),
+    ciudad VARCHAR(100) NOT NULL DEFAULT '',
     referencia TEXT,
     estado_envio VARCHAR(30) NOT NULL DEFAULT 'en_preparacion',
     fecha_entrega TIMESTAMP(3)
+);
+
+CREATE TABLE pagos (
+    id SERIAL PRIMARY KEY,
+    pedido_id INT UNIQUE NOT NULL REFERENCES pedidos(id) ON DELETE CASCADE,
+    forma_pago_id INT NOT NULL REFERENCES formas_pago(id) ON DELETE RESTRICT,
+    fecha TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    monto DECIMAL(10, 2) NOT NULL,
+    estado VARCHAR(30) NOT NULL DEFAULT 'Pendiente'
+);
+
+CREATE TABLE recepciones (
+    id SERIAL PRIMARY KEY,
+    fecha TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    proveedor VARCHAR(150) NOT NULL
+);
+
+CREATE TABLE detalle_recepciones (
+    id SERIAL PRIMARY KEY,
+    recepcion_id INT NOT NULL REFERENCES recepciones(id) ON DELETE CASCADE,
+    producto_id INT NOT NULL REFERENCES productos(id) ON DELETE RESTRICT,
+    cantidad INT NOT NULL CHECK (cantidad > 0),
+    estado_producto VARCHAR(30) NOT NULL DEFAULT 'recibido'
 );
 
 CREATE INDEX productos_categoria_id_idx ON productos(categoria_id);

@@ -121,6 +121,58 @@
       ]
     },
     {
+      "name": "Módulos avanzados",
+      "item": [
+        {
+          "name": "Listar ventas como admin",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenAdmin}}", "type": "string" }] },
+            "url": "{{baseUrl}}/api/ventas?page=1&limit=10"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test(\"Ventas requieren admin y responden 200\", () => pm.response.to.have.status(200));"], "type": "text/javascript" } }]
+        },
+        {
+          "name": "Listar recepciones como admin",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenAdmin}}", "type": "string" }] },
+            "url": "{{baseUrl}}/api/recepciones?page=1&limit=10"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test(\"Recepciones responden 200\", () => pm.response.to.have.status(200));"], "type": "text/javascript" } }]
+        },
+        {
+          "name": "Listar pagos como admin",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenAdmin}}", "type": "string" }] },
+            "url": "{{baseUrl}}/api/pagos?page=1&limit=10"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test(\"Pagos responden 200\", () => pm.response.to.have.status(200));"], "type": "text/javascript" } }]
+        },
+        {
+          "name": "Crear recepción como admin",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenAdmin}}", "type": "string" }] },
+            "body": { "mode": "raw", "raw": "{\n  \"proveedor\": \"Proveedor Cafetería\",\n  \"fecha\": \"2026-12-11T09:00:00.000Z\"\n}" },
+            "url": "{{baseUrl}}/api/recepciones"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test(\"Recepción creada: 201\", () => pm.response.to.have.status(201));"], "type": "text/javascript" } }]
+        },
+        {
+          "name": "Listar carrito como admin",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenAdmin}}", "type": "string" }] },
+            "url": "{{baseUrl}}/api/carrito?page=1&limit=10"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test(\"Carrito responde 200\", () => pm.response.to.have.status(200));"], "type": "text/javascript" } }]
+        }
+      ]
+    },
+    {
       "name": "Categorías",
       "item": [
         {
